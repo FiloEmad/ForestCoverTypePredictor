@@ -109,8 +109,8 @@ def process_features(df, scaler_obj, pca_obj):
     # 3. Define final feature order for the model
     final_model_columns = [
         'Elevation', 'Aspect', 'Slope', 'Horizontal_Distance_To_Roadways',
-        'Horizontal_Distance_To_Fire_Points', 'Direct_Distance_To_Hydrology',
-        'Hillshade_PCA', 'Wilderness', 'Soil'
+        'Horizontal_Distance_To_Fire_Points','Wilderness' , 'Soil','Direct_Distance_To_Hydrology',
+        'Hillshade_PCA'
     ]
 
     return df[final_model_columns]
@@ -152,7 +152,7 @@ with col2:
 
                 # Display result
                 st.success(f"**Predicted Cover Type:** {predicted_cover_type}")
-                st.image("WhatsApp Image 2025-10-03 at 13.51.24_65a45953.jpg", caption="Local image", use_column_width=True)
+                # st.image("WhatsApp Image 2025-10-03 at 13.51.24_65a45953.jpg", caption="Local image", use_column_width=True)
         else:
             st.info("Click the 'Predict Cover Type' button to see the result.")
     else:
