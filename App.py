@@ -41,8 +41,10 @@ COVER_TYPE_MAP = {
 # --- UI Layout ---
 st.title("🌲 Forest Cover Type Predictor v2")
 st.markdown("""
-Welcome! This app uses an updated model with engineered features to predict forest cover type.
-**Adjust the sliders in the sidebar to get a prediction.**
+Welcome! This app predicts the forest cover type based on cartographic variables. 
+The model was trained on data from the Roosevelt National Forest in Colorado.
+
+**To get a prediction, please adjust the sliders and select the options in the sidebar on the left.**
 """)
 
 st.sidebar.header("Input Features")
@@ -72,24 +74,17 @@ def get_user_input():
     # --- Categorical Inputs ---
     st.sidebar.subheader("Area & Soil Type")
     wilderness_area = st.sidebar.selectbox("Wilderness Area", options=list(range(1, 5)),
-                                           format_func=lambda x: f"Area {x}")
+                                          format_func=lambda x: f"Area {x}")
     soil_type = st.sidebar.selectbox("Soil Type Code", options=list(range(1, 41)), format_func=lambda x: f"Type {x}")
 
     # --- Create a dictionary to hold all feature values ---
-    # Start with raw inputs
     raw_features = {
         'Elevation': elevation, 'Aspect': aspect, 'Slope': slope,
         'Horizontal_Distance_To_Hydrology': horiz_hydro, 'Vertical_Distance_To_Hydrology': vert_hydro,
         'Horizontal_Distance_To_Roadways': horiz_road, 'Hillshade_9am': hillshade_9am,
         'Hillshade_Noon': hillshade_noon, 'Hillshade_3pm': hillshade_3pm,
-        'Horizontal_Distance_To_Fire_Points': horiz_fire
+        'Horizontal_Distance_To_Fire_Points': horiz_fire, 'Wilderness': wilderness_area, 'Soil': soil_type
     }
-
-    # Create one-hot encoded features
-    for i in range(1, 5):
-        raw_features[f'Wilderness_Area{i}'] = 1 if i == wilderness_area else 0
-    for i in range(1, 41):
-        raw_features[f'Soil_Type{i}'] = 1 if i == soil_type else 0
 
     return pd.DataFrame([raw_features])
 
@@ -108,21 +103,15 @@ def process_features(df, scaler_obj, pca_obj):
 
     # 2. Create Hillshade_PCA feature
     hillshade_features = df[['Hillshade_9am', 'Hillshade_Noon', 'Hillshade_3pm']]
-    df['Hillshade_PCA'] = pca_obj.transform(hillshade_features)[:, 0]
+    hillshade_scaled = scaler_obj.transform(hillshade_features)
+    df['Hillshade_PCA'] = pca_obj.transform(hillshade_scaled)[:, 0]
 
-    # 3. Scale the numerical features
-    # Define which columns need scaling (as done in the notebook)
-    numerical_cols_to_scale = [
+    # 3. Define final feature order for the model
+    final_model_columns = [
         'Elevation', 'Aspect', 'Slope', 'Horizontal_Distance_To_Roadways',
-        'Horizontal_Distance_To_Fire_Points', 'Direct_Distance_To_Hydrology'
+        'Horizontal_Distance_To_Fire_Points', 'Direct_Distance_To_Hydrology',
+        'Hillshade_PCA', 'Wilderness', 'Soil'
     ]
-    df[numerical_cols_to_scale] = scaler_obj.transform(df[numerical_cols_to_scale])
-
-    # 4. Define final feature order for the model
-    # Based on the notebook's final feature list after engineering
-    final_model_columns = numerical_cols_to_scale + ['Hillshade_PCA'] + \
-                          [f'Wilderness_Area{i}' for i in range(1, 5)] + \
-                          [f'Soil_Type{i}' for i in range(1, 41)]
 
     return df[final_model_columns]
 
@@ -142,8 +131,8 @@ with col1:
             input_df['Elevation'].iloc[0], input_df['Aspect'].iloc[0], input_df['Slope'].iloc[0],
             input_df['Horizontal_Distance_To_Hydrology'].iloc[0], input_df['Vertical_Distance_To_Hydrology'].iloc[0],
             input_df['Horizontal_Distance_To_Roadways'].iloc[0], input_df['Horizontal_Distance_To_Fire_Points'].iloc[0],
-            np.argmax(input_df.filter(like='Wilderness_Area').values) + 1,
-            np.argmax(input_df.filter(like='Soil_Type').values) + 1
+            input_df['Wilderness'].iloc[0],
+            input_df['Soil'].iloc[0]
         ]
     }
     st.dataframe(pd.DataFrame(display_data), hide_index=True, use_container_width=True)
@@ -163,8 +152,7 @@ with col2:
 
                 # Display result
                 st.success(f"**Predicted Cover Type:** {predicted_cover_type}")
-                st.image("https://www.fs.usda.gov/Internet/FSE_MEDIA/fseprd1043236.jpg",
-                         caption=f"An example of {predicted_cover_type} cover.", use_column_width=True)
+                st.image("WhatsApp Image 2025-10-03 at 13.51.24_65a45953.jpg", caption="Local image", use_column_width=True)
         else:
             st.info("Click the 'Predict Cover Type' button to see the result.")
     else:
